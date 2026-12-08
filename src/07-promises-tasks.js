@@ -27,8 +27,20 @@
  *      .catch((error) => console.log(error.message)) // 'Error: Wrong parameter is passed!
  *                                                    //  Ask her again.';
  */
-function willYouMarryMe(/* isPositiveAnswer */) {
-  throw new Error('Not implemented');
+function willYouMarryMe(isPositiveAnswer) {
+  return new Promise((resolve, reject) => {
+    if (typeof isPositiveAnswer !== 'boolean') {
+      reject(new Error('Wrong parameter is passed! Ask her again.'));
+      return;
+    }
+
+    if (isPositiveAnswer) {
+      resolve('Hooray!!! She said "Yes"!');
+      return;
+    }
+
+    resolve('Oh no, she said "No".');
+  });
 }
 
 /**
@@ -46,8 +58,8 @@ function willYouMarryMe(/* isPositiveAnswer */) {
  *    })
  *
  */
-function processAllPromises(/* array */) {
-  throw new Error('Not implemented');
+function processAllPromises(array) {
+  return Promise.all(array);
 }
 
 /**
@@ -69,8 +81,8 @@ function processAllPromises(/* array */) {
  *    })
  *
  */
-function getFastestPromise(/* array */) {
-  throw new Error('Not implemented');
+function getFastestPromise(array) {
+  return Promise.race(array);
 }
 
 /**
@@ -90,8 +102,26 @@ function getFastestPromise(/* array */) {
  *    });
  *
  */
-function chainPromises(/* array, action */) {
-  throw new Error('Not implemented');
+function chainPromises(array, action) {
+  // сразу вешаем catch, чтобы rejected-промисы не стали unhandled
+  const wrapped = array.map((promise) => promise.then(
+    (value) => ({ ok: true, value }),
+    () => ({ ok: false }),
+  ));
+
+  const chain = wrapped.reduce((accPromise, promise) => accPromise.then((acc) => (
+    promise.then((item) => {
+      if (!item.ok) {
+        return acc;
+      }
+      if (!acc.ready) {
+        return { ready: true, value: item.value };
+      }
+      return { ready: true, value: action(acc.value, item.value) };
+    })
+  )), Promise.resolve({ ready: false }));
+
+  return chain.then((acc) => acc.value);
 }
 
 module.exports = {
